@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seguimiento de Cursos — Checklist</title>
+  <style>
+/* ===== Seguimiento de Cursos — Glassmorphism ===== */
+:root {
+  --bg: #0b0f1e;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.09);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #eef1fa;
+  --muted: rgba(238, 241, 250, 0.55);
+  --accent: #8b9cf7;
+  --hecho: #34d399;
+  --pendiente: #fbbf24;
+  --bloqueado: #fb7185;
+  --radius: 18px;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scrollbar-color: rgba(255,255,255,.2) transparent; }
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+/* ---- Fondo con blobs difuminados ---- */
+.bg-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .5; }
+.b1 { width: 520px; height: 520px; background: #4338ca; top: -160px; left: -120px; animation: drift 26s ease-in-out infinite alternate; }
+.b2 { width: 460px; height: 460px; background: #0891b2; bottom: -160px; right: -100px; animation: drift 32s ease-in-out infinite alternate-reverse; }
+.b3 { width: 380px; height: 380px; background: #7c3aed; top: 40%; left: 55%; opacity: .3; animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(60px, 40px) scale(1.15); }
+}
+
+/* ---- Glass utilitario ---- */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ---- Barra superior ---- */
+.topbar {
+  position: sticky; top: 12px; z-index: 20;
+  margin: 12px auto 4px; max-width: 1240px;
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #6366f1, #22d3ee);
+  color: #fff; flex-shrink: 0;
+}
+.brand h1 { font-size: 18px; font-weight: 600; letter-spacing: .2px; }
+.subtitle { font-size: 12px; color: var(--muted); }
+.topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 12px;
+  font-size: 13px; font-weight: 600; font-family: inherit;
+  cursor: pointer; border: 1px solid var(--border);
+  background: var(--glass); color: var(--text);
+  transition: background .2s, transform .15s, box-shadow .2s;
+  user-select: none;
+}
+.btn:hover { background: var(--glass-strong); transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn.primary {
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border-color: rgba(255,255,255,.2);
+  box-shadow: 0 4px 18px rgba(99, 102, 241, .4);
+}
+.btn.primary:hover { box-shadow: 0 6px 24px rgba(99, 102, 241, .55); }
+.btn.icon { padding: 9px 12px; font-size: 15px; }
+
+/* ---- Contenedor ---- */
+.container { max-width: 1240px; margin: 0 auto; padding: 20px 20px 80px; }
+
+/* ---- KPIs ---- */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi {
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+}
+.kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.kpi .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi.hecho .value { color: var(--hecho); }
+.kpi.pendiente .value { color: var(--pendiente); }
+.kpi.bloqueado .value { color: var(--bloqueado); }
+.kpi.avance .value {
+  background: linear-gradient(90deg, #34d399, #60a5fa);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* ---- Filtros ---- */
+.filters {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  padding: 12px 14px; margin-bottom: 22px;
+}
+.search {
+  flex: 1 1 220px; display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.05); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 12px; color: var(--muted);
+}
+.search input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-family: inherit; font-size: 13px; min-width: 0;
+}
+.search input::placeholder { color: var(--muted); }
+.select {
+  background: rgba(255,255,255,.05); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 12px; color: var(--text);
+  font-family: inherit; font-size: 13px; cursor: pointer; outline: none;
+  max-width: 240px;
+}
+.select option { background: #141a30; color: var(--text); }
+
+/* ---- Grupos ---- */
+.grupo-titulo {
+  display: flex; align-items: center; gap: 12px;
+  margin: 26px 2px 14px; font-size: 13px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
+}
+.grupo-titulo::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.grupo-titulo .count {
+  background: var(--glass); border: 1px solid var(--border);
+  border-radius: 20px; padding: 2px 10px; font-size: 11px;
+}
+
+/* ---- Tarjetas de curso ---- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.card {
+  padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+.card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.22); }
+.card.completado { border-color: rgba(52, 211, 153, .35); }
+.card.con-bloqueos { border-color: rgba(251, 113, 133, .35); }
+
+.card-head { display: flex; gap: 12px; align-items: flex-start; }
+.avatar {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+}
+.card-num {
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.card-title { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.card-lugar { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .4px;
+  padding: 3px 9px; border-radius: 20px;
+  background: rgba(255,255,255,.07); border: 1px solid var(--border);
+  color: rgba(238,241,250,.8);
+}
+.badge.ok { color: #6ee7b7; border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.1); }
+.badge.warn { color: #fde68a; border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.1); }
+.badge.area { color: #a5b4fc; border-color: rgba(139,156,247,.4); background: rgba(139,156,247,.12); }
+
+.progress-wrap { display: flex; align-items: center; gap: 10px; }
+.progress { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.progress-bar {
+  height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #34d399, #60a5fa);
+  transition: width .4s ease;
+}
+.progress-label { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 60px; text-align: right; }
+
+/* ---- Checklist ---- */
+.checklist { display: flex; flex-direction: column; gap: 6px; }
+.check-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 10px; border-radius: 12px;
+  background: rgba(255,255,255,.04); border: 1px solid transparent;
+  transition: background .2s, border-color .2s;
+}
+.check-item:hover { background: rgba(255,255,255,.07); }
+.check-item.s-hecho { border-color: rgba(52,211,153,.3); }
+.check-item.s-bloqueado { border-color: rgba(251,113,133,.3); }
+.check-name { font-size: 12.5px; font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.check-name .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; transition: background .2s; }
+.check-item.s-hecho .dot { background: var(--hecho); box-shadow: 0 0 8px var(--hecho); }
+.check-item.s-pendiente .dot { background: var(--pendiente); }
+.check-item.s-bloqueado .dot { background: var(--bloqueado); box-shadow: 0 0 8px var(--bloqueado); }
+.check-item.s-hecho .check-name span:last-child { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(52,211,153,.6); }
+
+.seg { display: flex; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); flex-shrink: 0; }
+.seg button {
+  width: 30px; height: 26px; display: grid; place-items: center;
+  background: rgba(255,255,255,.03); border: none; cursor: pointer;
+  color: rgba(238,241,250,.35); font-size: 12px;
+  transition: background .15s, color .15s;
+}
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button:hover { background: rgba(255,255,255,.12); color: var(--text); }
+.seg button.sel-hecho { background: rgba(52,211,153,.25); color: var(--hecho); }
+.seg button.sel-pendiente { background: rgba(251,191,36,.22); color: var(--pendiente); }
+.seg button.sel-bloqueado { background: rgba(251,113,133,.25); color: var(--bloqueado); }
+
+/* ---- Detalles secundarios ---- */
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--muted); }
+.meta b { color: rgba(238,241,250,.75); font-weight: 600; }
+
+/* ---- Vacío / Toast ---- */
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: rgba(20, 26, 48, .9); border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  padding: 11px 20px; border-radius: 14px; font-size: 13px;
+  box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+  transition: transform .3s ease, opacity .3s ease; z-index: 50;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+@media (max-width: 640px) {
+  .topbar { top: 0; margin: 8px; border-radius: 14px; }
+  .grid { grid-template-columns: 1fr; }
+  .select { max-width: none; flex: 1 1 40%; }
+}
+
+</style>
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <div>
+        <h1>Seguimiento de Cursos</h1>
+        <p class="subtitle">Checklist de gestión · Planificación → Informe</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="btn ghost" for="import-file" title="Cargar una versión actualizada de la base de datos">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        Importar Excel
+      </label>
+      <input type="file" id="import-file" accept=".xlsx,.xls" hidden />
+      <button class="btn primary" id="btn-export" title="Descargar el seguimiento en Excel">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3" transform="rotate(180 12 9)"/></svg>
+        Exportar Excel
+      </button>
+      <button class="btn ghost icon" id="btn-reset" title="Restablecer la base de datos original">⟲</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="filters glass">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="f-search" placeholder="Buscar curso, lugar o facilitador…" />
+      </div>
+      <select id="f-facilitador" class="select"></select>
+      <select id="f-area" class="select" hidden>
+        <option value="">Área: todas</option>
+        <option value="R">Área R</option>
+        <option value="U">Área U</option>
+      </select>
+      <select id="f-estado" class="select">
+        <option value="">Estado: todos</option>
+        <option value="completado">Completado</option>
+        <option value="en-progreso">En progreso</option>
+        <option value="bloqueado">Con bloqueos</option>
+        <option value="sin-iniciar">Sin iniciar</option>
+      </select>
+      <select id="f-agrupar" class="select">
+        <option value="">Sin agrupar</option>
+        <option value="facilitador">Agrupar por facilitador</option>
+        <option value="area">Agrupar por área</option>
+      </select>
+    </section>
+
+    <section id="grupos"></section>
+    <p id="vacio" class="empty glass" hidden>No hay cursos que coincidan con los filtros.</p>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.20.3/dist/xlsx.mini.min.js"></script>
+  <script>
+window.SEED = {
+ "generado": "2026-12-03T20:49:04.026Z",
+ "cursos": [
+  {
+   "id": "1",
+   "curso": "INGLÉS PARA LA COMUNICACIÓN NARRATIVA Y REFLEXIVA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "1 de Noviembre de 2026",
+   "fin": "30 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "DIANA MISHELL VELARDE CHOQUETARQUI",
+   "prev": 143,
+   "parts": 35,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "2",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "VERA LUCIA ESPEJO QUISPE",
+   "prev": 416,
+   "parts": 20,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "3",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ROGELIO HERRERA POMA",
+   "prev": 415,
+   "parts": 30,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "4",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ROGELIO HERRERA POMA",
+   "prev": 415,
+   "parts": 25,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "5",
+   "curso": "DISEÑO UNIVERSAL PARA EL APRENDIZAJE (DUA)",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "RAFAEL MARCO OROPEZA FERNANDEZ",
+   "prev": 417,
+   "parts": 18,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "6",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "RAFAEL MARCO OROPEZA FERNANDEZ",
+   "prev": 417,
+   "parts": 26,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "7",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JUAN CARLOS MAYTA LARICO",
+   "prev": 280,
+   "parts": 0,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "8",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "DEYSI MARIBEL CHURA COYO",
+   "prev": 432,
+   "parts": 0,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "9",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ANAHI VIVIANA CASTILLO CONDORI",
+   "prev": 426,
+   "parts": 23,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "10",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ANA GABRIELA MONTES SANJINES",
+   "prev": 427,
+   "parts": 50,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "11",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ANA GABRIELA MONTES SANJINES",
+   "prev": 427,
+   "parts": 19,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "12",
+   "curso": "PROCEDIMIENTOS PARA LA REFERENCIA Y CONTRA REFERENCIA EN EL PROCESO DE RESTITUCIÓN DE DERECHOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "3 de Noviembre de 2026",
+   "fin": "14 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "PAOLA ALEJANDRA BERTON SALINAS",
+   "prev": 371,
+   "parts": 0,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "13",
+   "curso": "USO Y APLICACIÓN DE HERRAMIENTAS Y RECURSOS DIGITALES PARA LA GAMIFICACIÓN",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "4 de Noviembre de 2026",
+   "fin": "15 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JUAN TEDDY CUTIPA PILLCO",
+   "prev": 482,
+   "parts": 30,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "14",
+   "curso": "DISEÑO Y PRODUCCIÓN DE MATERIALES ACADÉMICOS CON IA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "7 de Noviembre de 2026",
+   "fin": "7 de Diciembre de 2026",
+   "area": "",
+   "facilitador": "SILVIA SOLEDAD CLARES CUTILI",
+   "prev": 282,
+   "parts": 29,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "15",
+   "curso": "DISEÑO Y PRODUCCIÓN DE MATERIALES ACADÉMICOS CON IA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "9 de Noviembre de 2026",
+   "fin": "8 de Diciembre de 2026",
+   "area": "",
+   "facilitador": "AMALIA NILDA LIMACHI POCOATA",
+   "prev": 322,
+   "parts": 26,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "16",
+   "curso": "ELABORACIÓN DE RECURSOS DIGITALES Y MULTIFORMATO PARA ENTORNOS EDUCATIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "9 de Noviembre de 2026",
+   "fin": "8 de Diciembre de 2026",
+   "area": "",
+   "facilitador": "WILDER ESTEBAN CRUZ CUQUEÑO",
+   "prev": 324,
+   "parts": 37,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "17",
+   "curso": "DISEÑO Y PRODUCCIÓN DE MATERIALES ACADÉMICOS CON IA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "9 de Noviembre de 2026",
+   "fin": "8 de Diciembre de 2026",
+   "area": "",
+   "facilitador": "SILVIA SOLEDAD CLARES CUTILI",
+   "prev": 282,
+   "parts": 45,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "18",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "13 de Noviembre de 2026",
+   "fin": "24 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "SALVADOR ARUQUIPA MAQUERA",
+   "prev": 0,
+   "parts": 21,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "19",
+   "curso": "PLAN DE ACCIÓN Y EVALUACIÓN DE PROYECTOS DE EMPRENDIMIENTOS PRODUCTIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "AMERICO WALTER PACHECO ANGULO",
+   "prev": 507,
+   "parts": 29,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "20",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JUAN CARLOS MAYTA LARICO",
+   "prev": 280,
+   "parts": 22,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "21",
+   "curso": "PLAN DE ACCIÓN Y EVALUACIÓN DE PROYECTOS DE EMPRENDIMIENTOS PRODUCTIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JEANETTE ROXANA IBAÑEZ CHOQUE",
+   "prev": 512,
+   "parts": 29,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "22",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ANA GABRIELA MONTES SANJINES",
+   "prev": 427,
+   "parts": 19,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "23",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ROGELIO HERRERA POMA",
+   "prev": 415,
+   "parts": 0,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "24",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ROGELIO HERRERA POMA",
+   "prev": 415,
+   "parts": 0,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "25",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JUAN TEDDY CUTIPA PILLCO",
+   "prev": 482,
+   "parts": 30,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "26",
+   "curso": "EVALUACIÓN Y SEGUIMIENTO EN EL AULA GAMIFICADA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "VERA LUCIA ESPEJO QUISPE",
+   "prev": 416,
+   "parts": 20,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "27",
+   "curso": "ESTRATEGIAS PARA LA DISCAPACIDAD SENSORIAL",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "RAFAEL MARCO OROPEZA FERNANDEZ",
+   "prev": 417,
+   "parts": 18,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "28",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "RAFAEL MARCO OROPEZA FERNANDEZ",
+   "prev": 417,
+   "parts": 26,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "29",
+   "curso": "PLAN DE ACCIÓN Y EVALUACIÓN DE PROYECTOS DE EMPRENDIMIENTOS PRODUCTIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "LIMBER HENRY GOMEZ MENDOZA",
+   "prev": 509,
+   "parts": 30,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "30",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ANAHI VIVIANA CASTILLO CONDORI",
+   "prev": 426,
+   "parts": 23,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "31",
+   "curso": "PLAN DE ACCIÓN Y EVALUACIÓN DE PROYECTOS DE EMPRENDIMIENTOS PRODUCTIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JORGE MAURO FERNANDEZ CRIALES",
+   "prev": 511,
+   "parts": 30,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "32",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "ANA GABRIELA MONTES SANJINES",
+   "prev": 427,
+   "parts": 50,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "33",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "16 de Noviembre de 2026",
+   "fin": "27 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "DEYSI MARIBEL CHURA COYO",
+   "prev": 432,
+   "parts": 0,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "34",
+   "curso": "COMUNICACIÓN EN LENGUA DE SEÑAS BOLIVIANA (LSB) PARA FORTALECER PROCESOS EDUCATIVOS INCLUSIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "23 de Noviembre de 2026",
+   "fin": "26 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "RONALD LOZA CHARCA",
+   "prev": 524,
+   "parts": 25,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "35",
+   "curso": "MUSICOGRAFÍA BRAILLE PARA FORTALECER PROCESOS INCLUSIVOS EN EL ÁREA DE EDUCACIÓN MUSICAL",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "27 de Noviembre de 2026",
+   "fin": "30 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "OSCAR OVIDIO CORDOVA QUISBERT",
+   "prev": 523,
+   "parts": 20,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "36",
+   "curso": "COMUNICACIÓN EN LENGUA DE SEÑAS BOLIVIANA (LSB) PARA FORTALECER PROCESOS EDUCATIVOS INCLUSIVOS",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "27 de Noviembre de 2026",
+   "fin": "30 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "RONALD LOZA CHARCA",
+   "prev": 524,
+   "parts": 28,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "37",
+   "curso": "MUSICOGRAFÍA BRAILLE PARA FORTALECER PROCESOS INCLUSIVOS EN EL ÁREA DE EDUCACIÓN MUSICAL",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "28 de Noviembre de 2026",
+   "fin": "1 de Diciembre de 2026",
+   "area": "",
+   "facilitador": "OSCAR OVIDIO CORDOVA QUISBERT",
+   "prev": 523,
+   "parts": 20,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "38",
+   "curso": "EVALUACIÓN Y SEGUIMIENTO EN EL AULA GAMIFICADA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "28 de Noviembre de 2026",
+   "fin": "9 de Diciembre de 2026",
+   "area": "",
+   "facilitador": "JUAN CARLOS MAYTA LARICO",
+   "prev": 280,
+   "parts": 22,
+   "proceso": "",
+   "matriculas": ""
+  },
+  {
+   "id": "39",
+   "curso": "DISEÑO DE EXPERIENCIAS GAMIFICADAS EN EL AULA",
+   "lugar": "",
+   "segmento": "",
+   "inicio": "29 de Noviembre de 2026",
+   "fin": "30 de Noviembre de 2026",
+   "area": "",
+   "facilitador": "JOSÉ EDWIN LA SERNA ZURITA",
+   "prev": 0,
+   "parts": 23,
+   "proceso": "",
+   "matriculas": ""
+  }
+ ]
+};
+
+</script>
+  <script>
+/* Seguimiento de Cursos — lógica de la aplicación */
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'seguimiento-cursos-v1';
+
+  // Los 5 entregables que se controlan por curso
+  const ITEMS = [
+    { key: 'planificacion', label: 'Planificación' },
+    { key: 'evaluacion', label: 'Evaluación' },
+    { key: 'valoracion', label: 'Valoración' },
+    { key: 'informe', label: 'Informe' },
+    { key: 'participantes', label: 'Participantes asignados' },
+  ];
+  const ESTADOS = ['hecho', 'pendiente', 'bloqueado'];
+  const ESTADO_ICON = { hecho: '✓', pendiente: '○', bloqueado: '⚠' };
+
+  // ---------- Estado ----------
+  let cursos = [];
+  let status = {}; // { [id]: { planificacion: 'pendiente', ... } }
+
+  // Almacenamiento seguro: si el navegador bloquea localStorage (origen file://
+  // con permisos estrictos), usa memoria para no romper la app
+  const storage = (() => {
+    try {
+      const t = '__seguimiento_test__';
+      window.localStorage.setItem(t, '1');
+      window.localStorage.removeItem(t);
+      return window.localStorage;
+    } catch (e) {
+      const mem = {};
+      return {
+        getItem: (k) => (k in mem ? mem[k] : null),
+        setItem: (k, v) => { mem[k] = String(v); },
+        removeItem: (k) => { delete mem[k]; },
+      };
+    }
+  })();
+
+  function defaultStatus() {
+    const s = {};
+    ITEMS.forEach((it) => (s[it.key] = 'pendiente'));
+    return s;
+  }
+
+  function load() {
+    cursos = (window.SEED && window.SEED.cursos) || [];
+    try {
+      const saved = JSON.parse(storage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.cursos) cursos = saved.cursos;
+      status = (saved && saved.status) || {};
+    } catch (e) {
+      status = {};
+    }
+    // Garantiza estructura completa para cada curso
+    cursos.forEach((c) => {
+      if (!status[c.id]) status[c.id] = defaultStatus();
+      ITEMS.forEach((it) => {
+        if (!ESTADOS.includes(status[c.id][it.key])) status[c.id][it.key] = 'pendiente';
+      });
+    });
+  }
+
+  function save() {
+    storage.setItem(STORAGE_KEY, JSON.stringify({ cursos, status }));
+  }
+
+  // ---------- Utilidades ----------
+  const AVATAR_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#f43f5e', '#3b82f6', '#a855f7', '#14b8a6'];
+  function avatarColor(name) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
+  function initials(name) {
+    const parts = name.trim().split(/\s+/).filter((p) => p.length > 2);
+    return ((parts[0] || name)[0] + ((parts[1] || '')[0] || '')).toUpperCase();
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function estadoCurso(id) {
+    const s = status[id];
+    const vals = ITEMS.map((it) => s[it.key]);
+    if (vals.every((v) => v === 'hecho')) return 'completado';
+    if (vals.some((v) => v === 'bloqueado')) return 'bloqueado';
+    if (vals.every((v) => v === 'pendiente')) return 'sin-iniciar';
+    return 'en-progreso';
+  }
+  const ESTADO_LABEL = {
+    completado: 'Completado', 'en-progreso': 'En progreso',
+    bloqueado: 'Con bloqueos', 'sin-iniciar': 'Sin iniciar',
+  };
+  function progreso(id) {
+    const s = status[id];
+    return Math.round((ITEMS.filter((it) => s[it.key] === 'hecho').length / ITEMS.length) * 100);
+  }
+
+  // ---------- Render ----------
+  const filtros = { q: '', facilitador: '', area: '', estado: '', agrupar: '' };
+
+  function cursosFiltrados() {
+    const q = filtros.q.toLowerCase();
+    return cursos.filter((c) => {
+      if (q && ![c.curso, c.lugar, c.facilitador].some((v) => String(v).toLowerCase().includes(q))) return false;
+      if (filtros.facilitador && c.facilitador !== filtros.facilitador) return false;
+      if (filtros.area && (c.area || '') !== filtros.area) return false;
+      if (filtros.estado && estadoCurso(c.id) !== filtros.estado) return false;
+      return true;
+    });
+  }
+
+  function renderKPIs(lista) {
+    const todos = cursos;
+    const hechos = todos.filter((c) => estadoCurso(c.id) === 'completado').length;
+    const bloqueados = todos.filter((c) => estadoCurso(c.id) === 'bloqueado').length;
+    const pendientes = todos.length - hechos - bloqueados - todos.filter((c) => estadoCurso(c.id) === 'sin-iniciar').length;
+    const avance = todos.length ? Math.round(todos.reduce((a, c) => a + progreso(c.id), 0) / todos.length) : 0;
+    document.getElementById('kpis').innerHTML = [
+      kpi('Total de cursos', todos.length, ''),
+      kpi('Avance global', avance + '%', 'avance'),
+      kpi('Completados', hechos, 'hecho'),
+      kpi('En progreso', pendientes, 'pendiente'),
+      kpi('Con bloqueos', bloqueados, 'bloqueado'),
+    ].join('');
+  }
+  const kpi = (label, value, cls) =>
+    `<div class="kpi glass ${cls}"><span class="label">${label}</span><span class="value">${value}</span></div>`;
+
+  function cardHTML(c) {
+    const est = estadoCurso(c.id);
+    const s = status[c.id];
+    const matBadge = c.matriculas === 'Asignado'
+      ? '<span class="badge ok">Matrículas asignadas</span>'
+      : c.matriculas === 'Sin Asignar'
+        ? '<span class="badge warn">Sin asignar</span>' : '';
+    return `
+    <article class="card glass ${est === 'completado' ? 'completado' : ''} ${est === 'bloqueado' ? 'con-bloqueos' : ''}" data-id="${esc(c.id)}">
+      <div class="card-head">
+        <div class="avatar" style="background:${avatarColor(c.facilitador)}">${esc(initials(c.facilitador || '?'))}</div>
+        <div style="min-width:0">
+          <div class="card-num">Curso #${esc(c.id)} · ${esc(ESTADO_LABEL[est])}</div>
+          <h3 class="card-title">${esc(c.curso)}</h3>
+          <div class="card-lugar">${esc([c.lugar, c.inicio].filter(Boolean).join(' · '))}</div>
+        </div>
+      </div>
+      <div class="badges">
+        ${c.area ? `<span class="badge area">Área ${esc(c.area)}</span>` : ''}
+        ${c.proceso ? `<span class="badge">${esc(c.proceso)}</span>` : ''}
+        ${matBadge}
+      </div>
+      <div class="progress-wrap">
+        <div class="progress"><div class="progress-bar" style="width:${progreso(c.id)}%"></div></div>
+        <span class="progress-label">${progreso(c.id)}%</span>
+      </div>
+      <div class="checklist">
+        ${ITEMS.map((it) => `
+        <div class="check-item s-${s[it.key]}" data-item="${it.key}">
+          <div class="check-name"><span class="dot"></span><span>${esc(it.label)}</span></div>
+          <div class="seg" role="group" aria-label="${esc(it.label)}">
+            ${ESTADOS.map((e) => `<button data-estado="${e}" class="${s[it.key] === e ? 'sel-' + e : ''}" title="${e}">${ESTADO_ICON[e]}</button>`).join('')}
+          </div>
+        </div>`).join('')}
+      </div>
+      <div class="meta">
+        <span>Facilitador: <b>${esc(c.facilitador)}</b></span>
+        <span>Prev: <b>${c.prev ?? '—'}</b></span>
+        <span>Part.: <b>${c.parts ?? '—'}</b></span>
+        ${c.fin ? `<span>Fin: <b>${esc(c.fin)}</b></span>` : ''}
+      </div>
+    </article>`;
+  }
+
+  function render() {
+    const lista = cursosFiltrados();
+    renderKPIs(lista);
+
+    const cont = document.getElementById('grupos');
+    document.getElementById('vacio').hidden = lista.length > 0;
+
+    if (!filtros.agrupar) {
+      cont.innerHTML = lista.length ? `<div class="grid">${lista.map(cardHTML).join('')}</div>` : '';
+      return;
+    }
+    const grupos = new Map();
+    lista.forEach((c) => {
+      const k = filtros.agrupar === 'facilitador' ? c.facilitador || 'Sin asignar' : 'Área ' + (c.area || '—');      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(c);
+    });
+    cont.innerHTML = [...grupos.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([g, arr]) => `
+      <div>
+        <h2 class="grupo-titulo">${esc(g)} <span class="count">${arr.length} curso${arr.length > 1 ? 's' : ''}</span></h2>
+        <div class="grid">${arr.map(cardHTML).join('')}</div>
+      </div>`).join('');
+  }
+
+  // ---------- Interacción ----------
+  function debounce(fn, ms) {
+    let t;
+    return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  }
+
+  document.getElementById('grupos').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.seg button');
+    if (!btn) return;
+    const card = btn.closest('.card');
+    const item = btn.closest('.check-item');
+    const id = card.dataset.id;
+    status[id][item.dataset.item] = btn.dataset.estado;
+    save();
+    render();
+  });
+
+  document.getElementById('f-search').addEventListener('input', debounce((e) => {
+    filtros.q = e.target.value.trim(); render();
+  }, 200));
+  document.getElementById('f-facilitador').addEventListener('change', (e) => { filtros.facilitador = e.target.value; render(); });
+  document.getElementById('f-area').addEventListener('change', (e) => { filtros.area = e.target.value; render(); });
+  document.getElementById('f-estado').addEventListener('change', (e) => { filtros.estado = e.target.value; render(); });
+  document.getElementById('f-agrupar').addEventListener('change', (e) => { filtros.agrupar = e.target.value; render(); });
+
+  function poblarFacilitadores() {
+    const uniq = [...new Set(cursos.map((c) => c.facilitador))].sort((a, b) => a.localeCompare(b));
+    const sel = document.getElementById('f-facilitador');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Facilitador: todos</option>' +
+      uniq.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    if (uniq.includes(prev)) sel.value = prev;
+  }
+
+  // ---------- Exportar a Excel ----------
+  document.getElementById('btn-export').addEventListener('click', () => {
+    const rows = cursos.map((c) => {
+      const s = status[c.id];
+      const row = {
+        '#': c.id, 'Curso': c.curso, 'Lugar': c.lugar, 'Segmento': c.segmento,
+        'Inicio': c.inicio, 'Fin': c.fin, 'Área': c.area, 'Facilitador': c.facilitador,
+        'Prev': c.prev, 'Participantes': c.parts, 'Proceso': c.proceso, 'Matrículas': c.matriculas,
+      };
+      // Omite columnas que no existen en la base actual
+      Object.keys(row).forEach((k) => { if (row[k] === '' || row[k] == null) delete row[k]; });
+      ITEMS.forEach((it) => { row[it.label] = s[it.key].charAt(0).toUpperCase() + s[it.key].slice(1); });
+      row['% Avance'] = progreso(c.id) / 100;
+      row['Estado del curso'] = ESTADO_LABEL[estadoCurso(c.id)];
+      return row;
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 5 }, { wch: 55 }, { wch: 30 }, { wch: 40 }, { wch: 22 }, { wch: 22 }, { wch: 7 }, { wch: 38 }, { wch: 7 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 22 }, { wch: 10 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Seguimiento');
+    const fecha = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `seguimiento-cursos-${fecha}.xlsx`);
+    toast('Archivo Excel exportado ✓');
+  });
+
+  // ---------- Importar Excel ----------
+  document.getElementById('import-file').addEventListener('change', (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+        if (!rows.length) throw new Error('hoja vacía');
+        const col = (r, names) => {
+          for (const n of names) {
+            const k = Object.keys(r).find((kk) => kk.trim().toLowerCase() === n.toLowerCase());
+            if (k != null && r[k] != null) return r[k];
+          }
+          return null;
+        };
+        const nombreCurso = (r) => {
+          const v = col(r, ['Curso']);
+          return v != null ? String(v).trim() : '';
+        };
+        const nuevos = rows
+          .filter((r) => nombreCurso(r) !== '')
+          .map((r, i) => ({
+            id: String(col(r, ['#']) ?? i + 1),
+            curso: nombreCurso(r),
+            lugar: String(col(r, ['Lugar']) ?? '').trim(),
+            segmento: String(col(r, ['Segmento']) ?? '').trim(),
+            inicio: String(col(r, ['Inicio']) ?? '').trim(),
+            fin: String(col(r, ['Fin']) ?? '').trim(),
+            area: String(col(r, ['Área', 'Area']) ?? '').trim(),
+            facilitador: String(col(r, ['Facilitador']) ?? 'Sin asignar').trim(),
+            prev: col(r, ['Prev']),
+            parts: col(r, ['Parts.', 'Participantes']),
+            proceso: String(col(r, ['Proceso']) ?? '').trim(),
+            matriculas: String(col(r, ['Matrículas', 'Matriculas']) ?? '').trim(),
+          }));
+        if (!nuevos.length) throw new Error('sin cursos');
+        // Conserva los estados ya marcados cuando el id coincide
+        const viejos = new Set(cursos.map((c) => c.id));
+        nuevos.forEach((c) => { if (!status[c.id] || !viejos.has(c.id)) status[c.id] = defaultStatus(); });
+        cursos = nuevos;
+        save();
+        poblarFacilitadores();
+        render();
+        toast(`Importados ${nuevos.length} cursos — se conservaron los avances guardados`);
+      } catch (err) {
+        toast('No se pudo leer el archivo: ' + err.message);
+      }
+      ev.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  // ---------- Restablecer ----------
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (!confirm('¿Restablecer la base de datos original y borrar todos los avances marcados?')) return;
+    storage.removeItem(STORAGE_KEY);
+    location.reload();
+  });
+
+  // ---------- Toast ----------
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  // ---------- Init ----------
+  load();
+  poblarFacilitadores();
+  // El filtro y agrupado por Área solo se muestran si la base tiene esa columna
+  const tieneAreas = cursos.some((c) => c.area);
+  document.getElementById('f-area').hidden = !tieneAreas;
+  const optArea = document.querySelector('#f-agrupar option[value="area"]');
+  if (optArea) optArea.hidden = !tieneAreas;
+  render();
+})();
+
+</script>
+</body>
+</html>
