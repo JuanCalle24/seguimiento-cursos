@@ -219,6 +219,30 @@ body {
 .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--faint); border-top: 1px solid var(--border); padding-top: 10px; }
 .meta b { color: var(--muted); font-weight: 500; }
 
+/* ---- Indicador de guardado ---- */
+.saved {
+  font-size: 12px; color: var(--hecho); font-weight: 500;
+  opacity: 0; transition: opacity .3s ease;
+  white-space: nowrap;
+}
+.saved.show { opacity: 1; }
+
+/* ---- Acción rápida por tarjeta ---- */
+.btn-mini {
+  font-family: inherit; font-size: 11.5px; font-weight: 500;
+  padding: 3px 10px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.btn-mini:hover { background: var(--hecho-soft); color: var(--hecho); border-color: #a7f3d0; }
+
+/* ---- Foco visible (accesibilidad) ---- */
+.btn:focus-visible, .select:focus-visible, .search input:focus-visible,
+.seg button:focus-visible, .btn-mini:focus-visible {
+  outline: 2px solid var(--text); outline-offset: 2px;
+}
+
 /* ---- Vacío / Toast ---- */
 .empty { padding: 48px; text-align: center; color: var(--muted); }
 .toast {
@@ -227,8 +251,16 @@ body {
   padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px;
   box-shadow: var(--shadow-hover); opacity: 0; pointer-events: none;
   transition: transform .3s ease, opacity .3s ease; z-index: 50;
+  display: flex; align-items: center; gap: 14px;
 }
-.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+.toast .btn-undo {
+  font-family: inherit; font-size: 12.5px; font-weight: 600;
+  background: none; border: 1px solid rgba(255,255,255,.35);
+  color: #fff; border-radius: 8px; padding: 3px 12px; cursor: pointer;
+  transition: background .15s;
+}
+.toast .btn-undo:hover { background: rgba(255,255,255,.15); }
 
 @media (max-width: 640px) {
   .container { padding: 16px 12px 60px; }
@@ -261,6 +293,7 @@ body {
         Exportar Excel
       </button>
       <button class="btn ghost icon" id="btn-reset" title="Restablecer la base de datos original">⟲</button>
+      <span id="saved-indicator" class="saved" aria-live="polite">Guardado ✓</span>
     </div>
   </header>
 
@@ -289,6 +322,12 @@ body {
         <option value="">Sin agrupar</option>
         <option value="facilitador">Agrupar por facilitador</option>
         <option value="area">Agrupar por área</option>
+      </select>
+      <select id="f-orden" class="select" title="Orden de las tarjetas">
+        <option value="numero">Orden: Nº de curso</option>
+        <option value="avance">Orden: Mayor avance</option>
+        <option value="curso">Orden: Curso A–Z</option>
+        <option value="facilitador">Orden: Facilitador</option>
       </select>
     </section>
 
@@ -919,6 +958,27 @@ window.SEED = {
 
   function save() {
     storage.setItem(STORAGE_KEY, JSON.stringify({ cursos, status }));
+    const ind = document.getElementById('saved-indicator');
+    if (ind) {
+      ind.classList.add('show');
+      clearTimeout(save._t);
+      save._t = setTimeout(() => ind.classList.remove('show'), 1600);
+    }
+  }
+
+  // ---- Deshacer: pila de snapshots del estado completo (datos pequeños, es simple y robusto)
+  const undoStack = [];
+  function snapshot() {
+    undoStack.push(JSON.stringify(status));
+    if (undoStack.length > 50) undoStack.shift();
+  }
+  function undo() {
+    const prev = undoStack.pop();
+    if (!prev) { toast('Nada que deshacer'); return; }
+    status = JSON.parse(prev);
+    save();
+    render();
+    toast('Cambio deshecho');
   }
 
   // ---------- Utilidades ----------
@@ -954,17 +1014,24 @@ window.SEED = {
   }
 
   // ---------- Render ----------
-  const filtros = { q: '', facilitador: '', area: '', estado: '', agrupar: '' };
+  const filtros = { q: '', facilitador: '', area: '', estado: '', agrupar: '', orden: 'numero' };
 
   function cursosFiltrados() {
     const q = filtros.q.toLowerCase();
-    return cursos.filter((c) => {
+    const lista = cursos.filter((c) => {
       if (q && ![c.curso, c.lugar, c.facilitador].some((v) => String(v).toLowerCase().includes(q))) return false;
       if (filtros.facilitador && c.facilitador !== filtros.facilitador) return false;
       if (filtros.area && (c.area || '') !== filtros.area) return false;
       if (filtros.estado && estadoCurso(c.id) !== filtros.estado) return false;
       return true;
     });
+    const orden = {
+      numero: (a, b) => (Number(a.id) || 0) - (Number(b.id) || 0),
+      avance: (a, b) => progreso(b.id) - progreso(a.id) || (Number(a.id) || 0) - (Number(b.id) || 0),
+      curso: (a, b) => a.curso.localeCompare(b.curso) || (Number(a.id) || 0) - (Number(b.id) || 0),
+      facilitador: (a, b) => a.facilitador.localeCompare(b.facilitador) || (Number(a.id) || 0) - (Number(b.id) || 0),
+    }[filtros.orden] || ((a, b) => 0);
+    return lista.sort(orden);
   }
 
   function renderKPIs(lista) {
@@ -1009,13 +1076,14 @@ window.SEED = {
       <div class="progress-wrap">
         <div class="progress"><div class="progress-bar" style="width:${progreso(c.id)}%"></div></div>
         <span class="progress-label">${progreso(c.id)}%</span>
+        <button class="btn-mini" data-action="todo-hecho" title="Marcar los 5 entregables como hechos">✓ Todo</button>
       </div>
       <div class="checklist">
         ${ITEMS.map((it) => `
         <div class="check-item s-${s[it.key]}" data-item="${it.key}">
           <div class="check-name"><span class="dot"></span><span>${esc(it.label)}</span></div>
           <div class="seg" role="group" aria-label="${esc(it.label)}">
-            ${ESTADOS.map((e) => `<button data-estado="${e}" class="${s[it.key] === e ? 'sel-' + e : ''}" title="${e}">${ESTADO_ICON[e]}</button>`).join('')}
+            ${ESTADOS.map((e) => `<button data-estado="${e}" aria-pressed="${s[it.key] === e}" class="${s[it.key] === e ? 'sel-' + e : ''}" title="${e.charAt(0).toUpperCase() + e.slice(1)}">${ESTADO_ICON[e]}</button>`).join('')}
           </div>
         </div>`).join('')}
       </div>
@@ -1058,23 +1126,68 @@ window.SEED = {
   }
 
   document.getElementById('grupos').addEventListener('click', (ev) => {
+    const allBtn = ev.target.closest('[data-action="todo-hecho"]');
+    if (allBtn) {
+      const id = allBtn.closest('.card').dataset.id;
+      snapshot();
+      ITEMS.forEach((it) => (status[id][it.key] = 'hecho'));
+      save();
+      render();
+      toast(`Curso #${id} completado`, true);
+      return;
+    }
     const btn = ev.target.closest('.seg button');
     if (!btn) return;
     const card = btn.closest('.card');
     const item = btn.closest('.check-item');
     const id = card.dataset.id;
-    status[id][item.dataset.item] = btn.dataset.estado;
+    const key = item.dataset.item;
+    if (status[id][key] === btn.dataset.estado) return; // nada cambió
+    snapshot();
+    status[id][key] = btn.dataset.estado;
     save();
     render();
   });
 
+  // Deshacer con Ctrl+Z (o Cmd+Z)
+  window.addEventListener('keydown', (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'SELECT') { ev.preventDefault(); undo(); }
+    }
+  });
+
   document.getElementById('f-search').addEventListener('input', debounce((e) => {
-    filtros.q = e.target.value.trim(); render();
+    filtros.q = e.target.value.trim(); syncHash(); render();
   }, 200));
-  document.getElementById('f-facilitador').addEventListener('change', (e) => { filtros.facilitador = e.target.value; render(); });
-  document.getElementById('f-area').addEventListener('change', (e) => { filtros.area = e.target.value; render(); });
-  document.getElementById('f-estado').addEventListener('change', (e) => { filtros.estado = e.target.value; render(); });
-  document.getElementById('f-agrupar').addEventListener('change', (e) => { filtros.agrupar = e.target.value; render(); });
+  document.getElementById('f-facilitador').addEventListener('change', (e) => { filtros.facilitador = e.target.value; syncHash(); render(); });
+  document.getElementById('f-area').addEventListener('change', (e) => { filtros.area = e.target.value; syncHash(); render(); });
+  document.getElementById('f-estado').addEventListener('change', (e) => { filtros.estado = e.target.value; syncHash(); render(); });
+
+  // ---- Vistas compartibles: los filtros viven en la URL (#q=...&fac=...)
+  function syncHash() {
+    const p = new URLSearchParams();
+    if (filtros.q) p.set('q', filtros.q);
+    if (filtros.facilitador) p.set('fac', filtros.facilitador);
+    if (filtros.area) p.set('area', filtros.area);
+    if (filtros.estado) p.set('est', filtros.estado);
+    if (filtros.agrupar) p.set('grp', filtros.agrupar);
+    if (filtros.orden !== 'numero') p.set('ord', filtros.orden);
+    const h = p.toString();
+    history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+  }
+  function restoreHash() {
+    if (!location.hash || location.hash.length < 2) return;
+    const p = new URLSearchParams(location.hash.slice(1));
+    filtros.q = p.get('q') || '';
+    filtros.facilitador = p.get('fac') || '';
+    filtros.area = p.get('area') || '';
+    filtros.estado = p.get('est') || '';
+    filtros.agrupar = p.get('grp') || '';
+    filtros.orden = p.get('ord') || 'numero';
+  }
+  document.getElementById('f-agrupar').addEventListener('change', (e) => { filtros.agrupar = e.target.value; syncHash(); render(); });
+  document.getElementById('f-orden').addEventListener('change', (e) => { filtros.orden = e.target.value; syncHash(); render(); });
 
   function poblarFacilitadores() {
     const uniq = [...new Set(cursos.map((c) => c.facilitador))].sort((a, b) => a.localeCompare(b));
@@ -1173,17 +1286,32 @@ window.SEED = {
 
   // ---------- Toast ----------
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, conDeshacer) {
     const el = document.getElementById('toast');
-    el.textContent = msg;
+    el.innerHTML = esc(msg) + (conDeshacer ? ' <button class="btn-undo" type="button">Deshacer</button>' : '');
+    if (conDeshacer) {
+      el.querySelector('.btn-undo').addEventListener('click', () => {
+        clearTimeout(toastTimer);
+        el.classList.remove('show');
+        undo();
+      });
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    toastTimer = setTimeout(() => el.classList.remove('show'), conDeshacer ? 6000 : 3200);
   }
 
   // ---------- Init ----------
   load();
+  restoreHash();
   poblarFacilitadores();
+  // Refleja los filtros restaurados de la URL en los controles
+  document.getElementById('f-search').value = filtros.q;
+  document.getElementById('f-facilitador').value = filtros.facilitador;
+  document.getElementById('f-area').value = filtros.area;
+  document.getElementById('f-estado').value = filtros.estado;
+  document.getElementById('f-agrupar').value = filtros.agrupar;
+  document.getElementById('f-orden').value = filtros.orden;
   // El filtro y agrupado por Área solo se muestran si la base tiene esa columna
   const tieneAreas = cursos.some((c) => c.area);
   document.getElementById('f-area').hidden = !tieneAreas;
