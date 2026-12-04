@@ -404,6 +404,24 @@ body {
 .ag-aviso-local { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
 .ag-cursos .d-curso { background: #fcfcfd; }
 
+/* ---- Ciclos (validación) ---- */
+.c-alerta { border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 12px; font-size: 13px; line-height: 1.55; }
+.c-alerta.c-roja { background: var(--bloqueado-soft); border: 1px solid #fecaca; color: #991b1b; }
+.c-alerta.c-ambar { background: var(--pendiente-soft); border: 1px solid #fde68a; color: #92400e; }
+.c-alerta ul { margin: 8px 0 0 18px; }
+.c-grupo { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin: 8px 0; }
+.c-grupo.c-mixto { border-color: #fecaca; background: var(--bloqueado-soft); }
+.c-lugar { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.c-ciclo { margin: 6px 0; }
+.c-ciclo-head { font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.c-lista { list-style: none; margin: 6px 0 0 4px; font-size: 12.5px; }
+.c-lista li { padding: 2px 0; }
+.c-lista li.c-ok { color: var(--text); }
+.c-lista li.c-missing { color: var(--bloqueado); }
+.c-lista em { font-style: normal; color: var(--faint); font-size: 11px; }
+.c-faltan { font-size: 12.5px; color: var(--bloqueado); margin-top: 6px; padding: 6px 10px; background: var(--bloqueado-soft); border-radius: 8px; }
+.c-duraciones h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 14px 0 6px; }
+
 /* ---- Modal ---- */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 40;
@@ -496,6 +514,7 @@ body {
     <button class="tab active" data-vista="seguimiento" role="tab">📊 Seguimiento</button>
     <button class="tab" data-vista="gantt" role="tab">📅 Cronograma</button>
     <button class="tab" data-vista="docentes" role="tab">👥 Docentes</button>
+    <button class="tab" data-vista="ciclos" role="tab">✓ Ciclos</button>
     <button class="tab" data-vista="agenda" role="tab">📇 Agenda</button>
     <button class="tab" data-vista="meses" role="tab">🗓️ Por mes</button>
   </nav>
@@ -554,6 +573,15 @@ body {
     <section id="vista-docentes" class="vista">
       <p class="vista-hint">Control individual de cada docente: su programación, preventivos, participantes y avance de entregables. Clic en un docente para ver el detalle.</p>
       <div id="docentes"></div>
+    </section>
+
+    <!-- ============ VISTA: CICLOS (validación) ============ -->
+    <section id="vista-ciclos" class="vista">
+      <p class="vista-hint">Verificación de la programación contra la <b>Oferta Académica UNEFCO 2026</b>: cada docente debe tener los 3 o 4 cursos de cada ciclo que ejecuta, con duración de 15 días (30 en TACFI/ESFM) y máximo 15 cursos.</p>
+      <section class="kpis" id="kpis-ciclos"></section>
+      <div id="ciclos-alertas"></div>
+      <div id="ciclos"></div>
+      <p id="ciclos-vacio" class="empty" hidden>No hay datos para validar.</p>
     </section>
 
     <!-- ============ VISTA: AGENDA ============ -->
@@ -2343,6 +2371,234 @@ window.SEED = {
 
 </script>
   <script>
+window.OFERTA = [
+ {
+  "ciclo": "Ofimática Básica para la Gestión y Planificación Educativa",
+  "seccion": "Ciclos/cursos de formación continua para todos los actores del Sistema Educativo Plurinacional",
+  "tacfi": false,
+  "cantidad": 4,
+  "cursos": [
+   "Fundamentos de procesamiento de textos en el ámbito educativo",
+   "Gestión automatizada y sistemática del cuaderno pedagógico",
+   "Presentaciones interactivas aplicadas al ámbito educativo",
+   "Uso básico de internet en la práctica docente"
+  ]
+ },
+ {
+  "ciclo": "Gamificación e Innovación con Inteligencia Artificial",
+  "seccion": "Ciclos/cursos de formación continua para todos los actores del Sistema Educativo Plurinacional",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Uso y aplicación de herramientas y recursos digitales para la gamificación",
+   "Diseño de experiencias gamificadas en el aula",
+   "Evaluación y seguimiento en el aula gamificada"
+  ]
+ },
+ {
+  "ciclo": "Prevención, Detección, Actuación y Derivación de la Violencia en el Ámbito Educativo",
+  "seccion": "Ciclos/cursos de formación continua para todos los actores del Sistema Educativo Plurinacional",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Protección integral de niñas, niños y adolescentes en situaciones de violencia",
+   "Marco normativo e Instrumentos para la detección, actuación y derivación en casos de violencia",
+   "Procedimientos para la referencia y contra referencia en el proceso de restitución de derechos"
+  ]
+ },
+ {
+  "ciclo": "Educación Integral en Sexualidad",
+  "seccion": "Ciclos/cursos de formación continua para todos los actores del Sistema Educativo Plurinacional",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Sexualidad integral, derechos sexuales y derechos reproductivos",
+   "Prevención del embarazo en adolescentes y jóvenes",
+   "Prevención de ITS y VIH/SIDA"
+  ]
+ },
+ {
+  "ciclo": "Adaptaciones Curriculares e Inclusión Educativa desde el Diseño Universal para el Aprendizaje",
+  "seccion": "Ciclos/cursos de formación continua para todos los actores del Sistema Educativo Plurinacional",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Diseño universal para el aprendizaje (DUA)",
+   "Estrategias para la discapacidad sensorial",
+   "Neurodiversidad y dificultades de aprendizaje"
+  ]
+ },
+ {
+  "ciclo": "Lengua de Señas Boliviana para Maestras, Maestros y otros actores del SEP",
+  "seccion": "Ciclos/cursos de formación continua para todos los actores del Sistema Educativo Plurinacional",
+  "tacfi": false,
+  "cantidad": 4,
+  "cursos": [
+   "Comunidad sorda y la lengua de señas boliviana LSB",
+   "Desarrollo de habilidades comunicativas en LSB",
+   "Habilidades psicosociales, expresión corporal y facial como componentes de la Lengua de Señas Boliviana",
+   "Aplicación de procesos comunicativos en LSB"
+  ]
+ },
+ {
+  "ciclo": "Estimulación Oportuna y Detección del Desarrollo en Educación Inicial",
+  "seccion": "Formación especializada para maestras/os de Educación Inicial en Familia Comunitaria",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Desarrollo integral en Educación Inicial",
+   "Instrumentos psicopedagógicos para la identificación del desarrollo integral en Educación Inicial",
+   "Estrategias pedagógicas para la estimulación integral"
+  ]
+ },
+ {
+  "ciclo": "Desarrollo de Habilidades previas a la Lectura y Escritura en Educación Inicial",
+  "seccion": "Formación especializada para maestras/os de Educación Inicial en Familia Comunitaria",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Desarrollo de la conciencia fonológica",
+   "Desarrollo de procesos en la comprensión lectora",
+   "Grafomotricidad para la lectura y escritura"
+  ]
+ },
+ {
+  "ciclo": "Dinamizando la Educación Inicial en Familia Comunitaria No Escolarizada",
+  "seccion": "Formación especializada para maestras/os de Educación Inicial en Familia Comunitaria",
+  "tacfi": false,
+  "cantidad": 4,
+  "cursos": [
+   "Desarrollo integral y aprendizaje temprano",
+   "Estrategias para la atención en la diversidad y la participación comunitaria en el desarrollo integral",
+   "Factores que inciden en el desarrollo de la niña y el niño menor a 4 años",
+   "Contexto social y cultural de la primera infancia"
+  ]
+ },
+ {
+  "ciclo": "Estrategias Didácticas para el Desarrollo de la Comprensión Lectora y Escritura Creativa en Educación Primaria",
+  "seccion": "Formación especializada para maestras/os de Educación Primaria Comunitaria Vocacional",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Herramientas de detección y estrategias para la mejora de la comprensión lectora",
+   "Didáctica de la lectura textual, inferencial o deductiva y crítica",
+   "Escritura creativa para la producción de textos"
+  ]
+ },
+ {
+  "ciclo": "Didáctica del Pensamiento Lógico Matemático y Evaluación para el Aprendizaje Significativo",
+  "seccion": "Formación especializada para maestras/os de Educación Primaria Comunitaria Vocacional",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Herramientas de detección y estrategias pedagógicas para potenciar el pensamiento lógico matemático",
+   "Metodologías activas para la resolución de problemas",
+   "Evaluación inteligente para el aprendizaje significativo basado en problemas"
+  ]
+ },
+ {
+  "ciclo": "Desarrollo de Competencias en Lectura Comprensiva y Producción Textual en Educación Secundaria",
+  "seccion": "Formación especializada para maestras/os de Educación Secundaria Comunitaria Productiva",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Estrategias para desarrollar la comprensión lectora en el aula",
+   "Técnicas para la redacción y argumentación escrita",
+   "Promoviendo la lectura crítica y escritura creativa"
+  ]
+ },
+ {
+  "ciclo": "Aprendizaje Basado en Proyectos con Enfoque en Educación Productiva",
+  "seccion": "Formación especializada para maestras/os de Educación Alternativa",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Metodologías de aprendizaje basado en proyectos",
+   "Estrategias de aplicación de la metodología del aprendizaje basado en proyectos",
+   "Estrategias de evaluación para el aprendizaje basado en proyectos"
+  ]
+ },
+ {
+  "ciclo": "Gestión de Emprendimientos y Empleabilidad en Educación Técnica Tecnológica y Productiva",
+  "seccion": "Formación especializada para maestras/os de Educación Alternativa",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Ideas y plan de negocios para emprendimientos productivos",
+   "Marketing digital para emprendimientos productivos",
+   "Plan de acción y evaluación de proyectos de emprendimientos productivos"
+  ]
+ },
+ {
+  "ciclo": "Estrategias Innovadoras para la Atención a Estudiantes con Dificultad de Aprendizaje en Educación Especial",
+  "seccion": "Formación especializada para maestras/os de Educación Especial",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Diseño de estrategias didácticas inclusivas y comunitarias para estudiantes con dificultades de aprendizaje",
+   "Tecnologías educativas para apoyar el aprendizaje de estudiantes con dificultades de aprendizaje",
+   "Desarrollo socioemocional de estudiantes con dificultades de aprendizaje"
+  ]
+ },
+ {
+  "ciclo": "Asesoría y Tutoría en Modalidades de Graduación en Formación Técnica - Tecnológica",
+  "seccion": "Formación especializada para docentes de Institutos Técnicos Tecnológicos y Artísticos",
+  "tacfi": false,
+  "cantidad": 3,
+  "cursos": [
+   "Planificación y organización para el acompañamiento en las diferentes modalidades de graduación",
+   "Estrategias de seguimiento para la tutoría en las diferentes modalidades de graduación",
+   "Evaluación de las modalidades de graduación en formación técnica - tecnológica"
+  ]
+ },
+ {
+  "ciclo": "Herramientas Tecnológicas Digitales Aplicadas en la Enseñanza de la Lengua Extranjera Inglés",
+  "seccion": "Formación especializada para estudiantes de ESFM – UA",
+  "tacfi": true,
+  "cantidad": 3,
+  "cursos": [
+   "Fundamentos comunicativos en inglés para la formación docente",
+   "Inglés para la comunicación cotidiana y profesional",
+   "Inglés para la comunicación narrativa y reflexiva"
+  ]
+ },
+ {
+  "ciclo": "Fortalecimiento de Habilidades Comunicativas y Liderazgo a través del Arte Escénico",
+  "seccion": "Formación especializada para estudiantes de ESFM – UA",
+  "tacfi": true,
+  "cantidad": 3,
+  "cursos": [
+   "Fundamentos de comunicación y expresión escénica para la formación docente",
+   "Comunicación creativa y liderazgo pedagógico a través del arte escénico",
+   "Gestión y dominio del aula mediante estrategias de expresión escénica"
+  ]
+ },
+ {
+  "ciclo": "Creación de textos didácticos con Inteligencia Artificial",
+  "seccion": "Formación especializada para estudiantes de ESFM – UA",
+  "tacfi": true,
+  "cantidad": 3,
+  "cursos": [
+   "Diseño y estructuración de materiales educativos",
+   "Producción y edición de textos didácticos para el aula",
+   "Elaboración de recursos digitales y multiformato para entornos educativos"
+  ]
+ },
+ {
+  "ciclo": "Producción Académica Asistida con Inteligencia Artificial",
+  "seccion": "Formación especializada para estudiantes de ESFM – UA",
+  "tacfi": true,
+  "cantidad": 3,
+  "cursos": [
+   "Fundamentos y uso ético de la IA en la producción académica",
+   "Herramientas de inteligencia artificial para la investigación y redacción académica",
+   "Diseño y producción de materiales académicos con IA"
+  ]
+ }
+];
+
+</script>
+  <script>
 window.AGENDA = [];
 </script>
   <script>
@@ -2593,9 +2849,192 @@ window.AGENDA = [];
   function renderVista() {
     if (vista === 'gantt') renderGantt();
     else if (vista === 'docentes') renderDocentes();
+    else if (vista === 'ciclos') renderCiclos();
     else if (vista === 'agenda') renderAgenda();
     else if (vista === 'meses') renderMeses();
     else renderSeguimiento();
+  }
+
+  /* ==================== VISTA: CICLOS (validación contra la oferta) ==================== */
+  // Normaliza nombres de curso para compararlos con la oferta (sin acentos, puntuación ni mayúsculas)
+  function normCurso(s) {
+    return norm(s).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Índice: nombre normalizado -> {ciclo, curso} de la oferta académica
+  function indiceOferta() {
+    const OF = window.OFERTA || [];
+    const idx = new Map();
+    OF.forEach((cic, ci) => cic.cursos.forEach((cur) => {
+      const k = normCurso(cur);
+      if (!idx.has(k)) idx.set(k, { ciclo: ci, curso: cur });
+    }));
+    return idx;
+  }
+
+  // Ejecuta todas las verificaciones y devuelve el resumen + detalle por docente
+  function validarCiclos() {
+    const OF = window.OFERTA || [];
+    const idx = indiceOferta();
+    const resumen = { completos: 0, incompletos: 0, mixtos: 0, noIdentificados: [], duraciones: [], excedidos: [] };
+
+    // Agrupa por docente + lugar (una ejecución de ciclo ocurre en un lugar)
+    const grupos = new Map();
+    const porDocente = new Map();
+    cursos.forEach((c) => {
+      const k = c.facilitador + ' @ ' + c.lugar;
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(c);
+      if (!porDocente.has(c.facilitador)) porDocente.set(c.facilitador, []);
+      porDocente.get(c.facilitador).push(c);
+    });
+
+    const filas = [];
+    grupos.forEach((cs, k) => {
+      const [docente, lugar] = [cs[0].facilitador, cs[0].lugar];
+      const ciclosSet = new Set(cs.map((c) => idx.get(normCurso(c.curso))?.ciclo));
+      if (ciclosSet.size > 1) {
+        // El lugar mezcla cursos de ciclos distintos: se valida cada ciclo por separado
+        filas.push({ docente, lugar, mixto: true, sub: [...ciclosSet].map((ci) => {
+          const delCiclo = cs.filter((c) => idx.get(normCurso(c.curso))?.ciclo === ci);
+          return evaluarCiclo(ofertaCiclo(OF, ci), delCiclo);
+        }) });
+        resumen.mixtos++;
+        return;
+      }
+      filas.push({ docente, lugar, ...evaluarCiclo(ofertaCiclo(OF, [...ciclosSet][0]), cs) });
+    });
+
+    function ofertaCiclo(OF, ci) { return ci != null ? OF[ci] : null; }
+
+    function evaluarCiclo(of, cs) {
+      if (!of) {
+        // Ningún curso del grupo coincide con la oferta
+        resumen.noIdentificados.push(...cs);
+        return { ciclo: null, esperado: 0, presentes: cs, faltantes: [], noIdentificado: true };
+      }
+      const presentesN = new Set(cs.map((c) => normCurso(c.curso)));
+      const faltantes = of.cursos.filter((x) => !presentesN.has(normCurso(x)));
+      const completo = faltantes.length === 0 && cs.length === of.cantidad;
+      if (completo) resumen.completos++; else resumen.incompletos++;
+      return { ciclo: of, esperado: of.cantidad, presentes: cs, faltantes, completo };
+    }
+
+    // Duración esperada: 30 días en TACFI/ESFM (segmento ESFM/UA), 15 en el resto
+    cursos.forEach((c) => {
+      if (!c._ini || !c._fin) return;
+      const real = Math.round((c._fin - c._ini) / DIA) + 1;
+      const esperado = /esfm|ua\b/i.test(c.segmento || '') ? 30 : 15;
+      if (real !== esperado) resumen.duraciones.push({ curso: c, esperado, real });
+    });
+
+    // Tope de 15 cursos por docente
+    porDocente.forEach((cs, docente) => {
+      if (cs.length > 15) resumen.excedidos.push({ docente, total: cs.length });
+    });
+
+    // Agrupa las filas por docente para la vista
+    const docentes = new Map();
+    filas.forEach((f) => {
+      if (!docentes.has(f.docente)) docentes.set(f.docente, []);
+      docentes.get(f.docente).push(f);
+    });
+    const detalles = [...docentes.entries()].map(([docente, gs]) => ({
+      docente,
+      grupos: gs,
+      incompletos: gs.filter((g) => !g.mixto && !g.noIdentificado && !g.completo).length
+        + gs.filter((g) => g.mixto).reduce((a, m) => a + m.sub.filter((s) => !s.completo).length, 0),
+      noIdent: gs.filter((g) => g.noIdentificado).length,
+      duraciones: resumen.duraciones.filter((d) => d.curso.facilitador === docente),
+      totalCursos: porDocente.get(docente).length,
+    })).sort((a, b) => (b.incompletos + b.noIdent) - (a.incompletos + a.noIdent) || a.docente.localeCompare(b.docente));
+
+    return { resumen, detalles };
+  }
+
+  function renderCiclos() {
+    const cont = document.getElementById('ciclos');
+    const vacio = document.getElementById('ciclos-vacio');
+    if (!cursos.length) { cont.innerHTML = ''; vacio.hidden = false; return; }
+    vacio.hidden = true;
+    const { resumen, detalles } = validarCiclos();
+
+    document.getElementById('kpis-ciclos').innerHTML = [
+      kpi('Ciclos completos', resumen.completos, 'hecho'),
+      kpi('Ciclos incompletos', resumen.incompletos, 'bloqueado'),
+      kpi('Cursos fuera de oferta', resumen.noIdentificados.length, 'bloqueado'),
+      kpi('Duración incorrecta', resumen.duraciones.length, 'pendiente'),
+      kpi('Docentes > 15 cursos', resumen.excedidos.length, 'bloqueado'),
+    ].join('');
+
+    // Alertas globales arriba
+    const alertas = [];
+    if (resumen.excedidos.length) {
+      alertas.push(`<div class="c-alerta c-roja"><b>Docentes que exceden el tope de 15 cursos:</b> ${resumen.excedidos.map((e) => esc(e.docente) + ' (' + e.total + ')').join(' · ')}</div>`);
+    }
+    if (resumen.noIdentificados.length) {
+      const unicos = [...new Map(resumen.noIdentificados.map((c) => [normCurso(c.curso), c])).values()];
+      alertas.push(`<div class="c-alerta c-ambar"><b>Cursos que no pertenecen a la Oferta Académica cargada (${unicos.length}):</b><ul>${unicos.map((c) => `<li>#${esc(c.num ?? c.id)} ${esc(c.curso)} — ${esc(c.facilitador)} @ ${esc(c.lugar)}</li>`).join('')}</ul>Si son válidos, agregan el ciclo a <i>Oferta_Academica_UNEFCO_2026.html</i> y regenero la validación.</div>`);
+    }
+    document.getElementById('ciclos-alertas').innerHTML = alertas.join('');
+
+    cont.innerHTML = detalles.map((d) => {
+      const chips = [];
+      if (d.incompletos) chips.push(`<span class="d-chip chip-danger">⚠ ${d.incompletos} ciclo${d.incompletos > 1 ? 's' : ''} incompleto${d.incompletos > 1 ? 's' : ''}</span>`);
+      if (d.noIdent) chips.push(`<span class="d-chip chip-danger">${d.noIdent} fuera de oferta</span>`);
+      if (d.duraciones.length) chips.push(`<span class="d-chip" style="color:var(--pendiente);background:var(--pendiente-soft)">${d.duraciones.length} ${d.duraciones.length > 1 ? 'duraciones' : 'duración'} irregular${d.duraciones.length > 1 ? 'es' : ''}</span>`);
+      if (d.totalCursos > 15) chips.push(`<span class="d-chip chip-danger">${d.totalCursos} cursos (tope 15)</span>`);
+      if (!chips.length) chips.push('<span class="d-chip chip-ok">✓ Todo en orden</span>');
+
+      return `
+      <details class="docente glass">
+        <summary>
+          <span class="avatar" style="background:${avatarColor(d.docente)}">${esc(initials(d.docente))}</span>
+          <span class="d-nombre">${esc(d.docente)}</span>
+          <span class="d-stats">${chips.join('')}</span>
+        </summary>
+        <div class="d-cursos">
+          ${d.grupos.map((g) => ciclosGrupoHTML(g)).join('')}
+          ${d.duraciones.length ? `
+          <div class="c-duraciones">
+            <h3>Duraciones fuera de la regla (15 días · 30 en TACFI/ESFM)</h3>
+            ${d.duraciones.map((x) => `<div class="d-curso b-bloqueado"><span class="d-fechas">${esc(fmtCorta(x.curso._ini))} → ${esc(fmtCorta(x.curso._fin))}</span><span class="d-curso-nombre">#${esc(x.curso.num ?? x.curso.id)} ${esc(x.curso.curso)}</span><span class="d-curso-meta">real: <b>${x.real} días</b> · esperado: ${x.esperado}</span></div>`).join('')}
+          </div>` : ''}
+        </div>
+      </details>`;
+    }).join('');
+  }
+
+  function ciclosGrupoHTML(g) {
+    const lugar = `<span class="c-lugar">📍 ${esc(g.lugar)}</span>`;
+    if (g.mixto) {
+      return `<div class="c-grupo c-mixto">${lugar}<span class="d-chip chip-danger">mezcla cursos de ciclos distintos</span>
+        ${g.sub.map((s) => cicloHTML(s)).join('')}</div>`;
+    }
+    if (g.noIdentificado) {
+      return `<div class="c-grupo c-mixto">${lugar}<span class="d-chip chip-danger">cursos fuera de la oferta</span>
+        <ul class="c-lista">${g.presentes.map((c) => `<li>#${esc(c.num ?? c.id)} ${esc(c.curso)}</li>`).join('')}</ul></div>`;
+    }
+    return `<div class="c-grupo">${lugar}${cicloHTML(g)}</div>`;
+  }
+
+  function cicloHTML(s) {
+    if (!s.ciclo) return '';
+    const estado = s.completo
+      ? '<span class="d-chip chip-ok">✓ Completo</span>'
+      : `<span class="d-chip chip-danger">⚠ ${s.presentes.length}/${s.esperado}</span>`;
+    const faltantes = s.faltantes.length ? `<div class="c-faltan">Falta: <b>${s.faltantes.map(esc).join('</b> · <b>')}</b></div>` : '';
+    return `
+    <div class="c-ciclo">
+      <div class="c-ciclo-head"><b>${esc(s.ciclo.ciclo)}</b> ${estado}</div>
+      <ul class="c-lista">
+        ${s.ciclo.cursos.map((cur) => {
+          const presente = s.presentes.find((c) => normCurso(c.curso) === normCurso(cur));
+          return `<li class="${presente ? 'c-ok' : 'c-missing'}">${presente ? '✓' : '✗'} ${esc(cur)}${presente ? ` <em>(#${esc(presente.num ?? presente.id)} · ${presente._ini ? esc(fmtCorta(presente._ini)) : '—'} → ${presente._fin ? esc(fmtCorta(presente._fin)) : '—'})</em>` : ''}</li>`;
+        }).join('')}
+      </ul>
+      ${faltantes}
+    </div>`;
   }
 
   /* ==================== VISTA: AGENDA ==================== */
@@ -2635,6 +3074,7 @@ window.AGENDA = [];
 
     // Une los docentes de la base con los contactos de agenda.js por nombre normalizado
     const agendaIdx = new Map((window.AGENDA || []).map((a) => [norm(a.nombre), a]));
+    const incompMap = new Map(validarCiclos().detalles.map((d) => [d.docente, d.incompletos + d.noIdent]));
     const porDocente = new Map();
     cursos.forEach((c) => {
       const k = norm(c.facilitador);
@@ -2717,6 +3157,7 @@ window.AGENDA = [];
             <span class="d-chip">${f.cursos.length} curso${f.cursos.length > 1 ? 's' : ''}</span>
             <span class="d-chip">${parts} participantes</span>
             <span class="d-chip ${avance === 100 ? 'chip-ok' : ''}">${avance}% avance</span>
+            ${incompMap.get(f.nombre) ? `<span class="d-chip chip-danger" title="Ciclos incompletos o fuera de oferta">⚠ ${incompMap.get(f.nombre)} en ciclos</span>` : ''}
           </div>
         </div>
         <div class="ag-actions">
@@ -2922,6 +3363,7 @@ ${fmtLarga(c._ini)} → ${fmtLarga(c._fin)} · ${ESTADO_LABEL[est]}">
   /* ==================== VISTA: DOCENTES ==================== */
   function renderDocentes() {
     const cont = document.getElementById('docentes');
+    const incompMap = new Map(validarCiclos().detalles.map((d) => [d.docente, d.incompletos + d.noIdent]));
     const porDocente = new Map();
     cursos.forEach((c) => {
       if (!porDocente.has(c.facilitador)) porDocente.set(c.facilitador, []);
@@ -2946,6 +3388,7 @@ ${fmtLarga(c._ini)} → ${fmtLarga(c._fin)} · ${ESTADO_LABEL[est]}">
             ${prevs.length ? `<span class="d-chip" title="Preventivos">Prev: ${esc(prevs.join(', '))}</span>` : ''}
             <span class="d-chip ${avance === 100 ? 'chip-ok' : ''}">${avance}% avance</span>
             ${bloqueados ? `<span class="d-chip chip-danger">${bloqueados} bloquead${bloqueados > 1 ? 'os' : 'o'}</span>` : ''}
+            ${incompMap.get(docente) ? `<span class="d-chip chip-danger" title="Ciclos incompletos o fuera de oferta">⚠ ${incompMap.get(docente)} en ciclos</span>` : ''}
           </span>
         </summary>
         <div class="d-cursos">
